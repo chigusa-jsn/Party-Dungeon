@@ -37,6 +37,8 @@ public final class PDData extends SavedData {
     public final Map<String, Map<String, java.util.List<RankEntry>>> rankings = new HashMap<>();
     /** 再挑戦の待ち時間：プレイヤー → ダンジョンID → 挑めるようになる時刻（ミリ秒） */
     public final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
+    /** カオスでなくした持ち物（買い戻しの祭壇で買い戻せる） */
+    public final Map<UUID, java.util.List<net.minecraft.world.item.ItemStack>> lost = new HashMap<>();
     public int nextPlot;
     public int nextId = 1;
 
@@ -169,6 +171,13 @@ public final class PDData extends SavedData {
             if (!pt.isEmpty()) cd.put(pid.toString(), pt);
         });
         tag.put("cooldowns", cd);
+        CompoundTag lt = new CompoundTag();
+        lost.forEach((pid, items) -> {
+            ListTag l = new ListTag();
+            for (net.minecraft.world.item.ItemStack st : items) if (!st.isEmpty()) l.add(st.save(registries));
+            if (!l.isEmpty()) lt.put(pid.toString(), l);
+        });
+        tag.put("lost", lt);
         tag.putInt("nextPlot", nextPlot);
         tag.putInt("nextId", nextId);
         return tag;
@@ -237,6 +246,19 @@ public final class PDData extends SavedData {
                 data.cooldowns.put(UUID.fromString(key), m);
             } catch (IllegalArgumentException ignored) {
                 // 読み飛ばす
+            }
+        }
+        CompoundTag lt = tag.getCompound("lost");
+        for (String key : lt.getAllKeys()) {
+            try {
+                java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
+                ListTag l = lt.getList(key, Tag.TAG_COMPOUND);
+                for (int i = 0; i < l.size(); i++) {
+                    net.minecraft.world.item.ItemStack st = net.minecraft.world.item.ItemStack.parseOptional(registries, l.getCompound(i));
+                    if (!st.isEmpty()) items.add(st);
+                }
+                if (!items.isEmpty()) data.lost.put(UUID.fromString(key), items);
+            } catch (IllegalArgumentException ignored) {
             }
         }
         data.nextPlot = tag.getInt("nextPlot");

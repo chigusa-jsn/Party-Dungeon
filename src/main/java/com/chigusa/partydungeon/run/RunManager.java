@@ -104,6 +104,12 @@ public final class RunManager {
         final List<SpawnState> spawns = new ArrayList<>();
         final Set<UUID> deadMobs = new java.util.HashSet<>();
         final Map<UUID, Entity> mobRefs = new HashMap<>();
+        /** 宝箱の中身：「プレイヤー|位置」→ 中身 */
+        final Map<String, net.minecraft.world.SimpleContainer> chests = new HashMap<>();
+        /** ボス部屋の扉の場所（部屋の角からの位置） */
+        final List<BlockPos> doors = new ArrayList<>();
+        boolean doorsClosed;
+        int lastCountdown = -1;
 
         Run(DungeonDef def, com.chigusa.partydungeon.data.Difficulty difficulty, DungeonTemplate tpl, Room room) {
             this.def = def;
@@ -413,12 +419,71 @@ public final class RunManager {
         data.setDirty();
         run.state = State.ACTIVE;
         run.startTick = server.getTickCount();
+        findDoors(run);
+        setDoors(arena, run, true);
         for (SpawnState s : run.spawns) {
             if (s.point.triggerRadius() <= 0) {
                 spawn(arena, run, s);
             }
         }
         PartyDungeon.LOGGER.info("[Party Dungeon] 部屋{} 「{}」開始 {}人", room.index + 1, run.def.name, online.size());
+    }
+
+    // ------------------------------------------------------------------ ボス部屋の扉・宝箱
+
+    private static void findDoors(Run run) {
+        run.doors.clear();
+        net.minecraft.world.level.block.Block door = com.chigusa.partydungeon.registry.PDRegistry.BOSS_DOOR.get();
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        for (int i = 0; i < run.tpl.palette.size(); i++) if (run.tpl.palette.get(i).is(door)) ids.add(i);
+        if (ids.isEmpty()) return;
+        for (int i = 0; i < run.tpl.data.length; i++) if (ids.contains(run.tpl.data[i])) run.doors.add(run.tpl.relPos(i));
+    }
+
+    private static void setDoors(ServerLevel arena, Run run, boolean open) {
+        net.minecraft.world.level.block.Block door = com.chigusa.partydungeon.registry.PDRegistry.BOSS_DOOR.get();
+        for (BlockPos rel : run.doors) {
+            BlockPos at = run.world(rel);
+            net.minecraft.world.level.block.state.BlockState st = arena.getBlockState(at);
+            if (st.is(door) && st.getValue(com.chigusa.partydungeon.block.BossDoorBlock.OPEN) != open)
+                arena.setBlock(at, st.setValue(com.chigusa.partydungeon.block.BossDoorBlock.OPEN, open), 3);
+        }
+        if (!run.doors.isEmpty())
+            arena.playSound(null, run.world(run.doors.get(0)), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.6f);
+    }
+
+    /** 難易度ごとの宝箱の中身（バニラの宝箱の中身を使う） */
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> chestTable(com.chigusa.partydungeon.data.Difficulty d) {
+        return switch (d) {
+            case EASY -> net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON;
+            case NORMAL -> net.minecraft.world.level.storage.loot.BuiltInLootTables.ABANDONED_MINESHAFT;
+            case HARD -> net.minecraft.world.level.storage.loot.BuiltInLootTables.DESERT_PYRAMID;
+            case VERY_HARD -> net.minecraft.world.level.storage.loot.BuiltInLootTables.STRONGHOLD_CORRIDOR;
+            case CHAOS -> net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_TREASURE;
+        };
+    }
+
+    /** 宝箱を開ける（攻略中のときだけ。1人ずつ別の中身）。開けたら true */
+    public static boolean openChest(ServerPlayer p, BlockPos pos) {
+        Run run = BY_PLAYER.get(p.getUUID());
+        if (run == null || run.state == State.PREPARING || !run.box().contains(pos.getCenter())) return false;
+        String key = p.getUUID() + "|" + pos.asLong();
+        net.minecraft.world.SimpleContainer box = run.chests.computeIfAbsent(key, k -> {
+            net.minecraft.world.SimpleContainer c = new net.minecraft.world.SimpleContainer(27);
+            ServerLevel level = p.serverLevel();
+            var table = p.server.reloadableRegistries().getLootTable(chestTable(run.difficulty));
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, pos.getCenter())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, p)
+                    .withLuck(p.getLuck())
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            table.fill(c, params, p.getRandom().nextLong());
+            return c;
+        });
+        p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> net.minecraft.world.inventory.ChestMenu.threeRows(id, inv, box),
+                net.minecraft.network.chat.Component.literal("宝箱【" + run.difficulty.label + "】")));
+        p.serverLevel().playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8f, 1.0f);
+        return true;
     }
 
     // ------------------------------------------------------------------ 毎tick
@@ -443,6 +508,16 @@ public final class RunManager {
                 tickActive(server, arena, run, now);
             } else if (run.state == State.CLEARED && now >= run.returnTick) {
                 finish(server, run, true);
+            } else if (run.state == State.CLEARED) {
+                int left = (int) Math.ceil((run.returnTick - now) / 20.0);
+                if (left != run.lastCountdown) {
+                    run.lastCountdown = left;
+                    for (ServerPlayer p : onlineMembers(server, run)) {
+                        p.displayClientMessage(net.minecraft.network.chat.Component.literal("★ クリア！ あと " + left + " 秒で帰還")
+                                .withStyle(left <= 5 ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GOLD), true);
+                        if (left <= 5) p.playNotifySound(SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.MASTER, 0.8f, 1.5f);
+                    }
+                }
             }
         }
     }
@@ -467,11 +542,26 @@ public final class RunManager {
                 }
             }
         }
+        if (!run.doorsClosed && !run.doors.isEmpty()) {
+            for (SpawnState s : run.spawns) {
+                if (s.point.boss() && s.triggered && s.point.triggerRadius() > 0) {
+                    setDoors(arena, run, false);
+                    run.doorsClosed = true;
+                    for (ServerPlayer p : online) {
+                        Msg.warn(p, "扉が閉まった！ ボスを倒すまで出られない！");
+                        p.playNotifySound(SoundEvents.IRON_DOOR_CLOSE, SoundSource.MASTER, 1f, 0.6f);
+                    }
+                    break;
+                }
+            }
+        }
         if (isCleared(arena, run, online)) {
             PartyDungeon.LOGGER.info("[Party Dungeon] 部屋{} 「{}」クリア", run.room.index + 1, run.def.name);
             run.state = State.CLEARED;
             run.clearTick = now;
             int delay = PDConfig.RETURN_DELAY_SECONDS.get();
+            if (run.def.clear == ClearCondition.BOSS) delay = Math.max(delay, 15);
+            setDoors(arena, run, true);
             run.returnTick = now + delay * 20L;
             String time = Msg.formatTime(now - run.startTick);
             int rank = run.test ? 0 : recordRanking(server, run, now - run.startTick);
@@ -480,7 +570,12 @@ public final class RunManager {
                 // jsn-Craft の依頼・スマホのお知らせ（入っていれば）
                 com.chigusa.partydungeon.api.PDApi.cleared(p, run.def, run.difficulty.id, run.difficulty.label, first);
                 first = false;
-                Msg.ok(p, "★ クリア！【" + run.difficulty.label + "】タイム " + time + "  " + delay + " 秒後に元の場所へ戻ります。");
+                Msg.ok(p, "★ クリア！【" + run.difficulty.label + "】タイム " + time + "  " + delay + " 秒後に元の場所へ戻ります。落ちているアイテムや宝箱は今のうちに！");
+                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(5, 40, 10));
+                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(
+                        net.minecraft.network.chat.Component.literal("★ クエストクリア！").withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD)));
+                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(
+                        net.minecraft.network.chat.Component.literal("あと " + delay + " 秒で帰還").withStyle(net.minecraft.ChatFormatting.YELLOW)));
                 if (rank > 0) {
                     Msg.ok(p, "ランキング " + rank + " 位に入りました！【" + run.difficulty.label + "】");
                 }
@@ -779,12 +874,13 @@ public final class RunManager {
         boolean lose = run.difficulty == com.chigusa.partydungeon.data.Difficulty.CHAOS
                 && PDConfig.CHAOS_LOSES_ITEMS.get();
         if (lose) {
-            // 全ロス：何も落とさず消える
+            // 全ロス：何も落とさず消える（買い戻しの祭壇で、お金を払えば取り戻せる）
+            Buyback.store(p);
             p.getInventory().clearContent();
             p.experienceLevel = 0;
             p.totalExperience = 0;
             p.experienceProgress = 0f;
-            Msg.warn(p, "カオスで倒れたため、持ち物と経験値をすべて失いました…");
+            Msg.warn(p, "カオスで倒れたため、持ち物と経験値をすべて失いました…（持ち物は「買い戻しの祭壇」で買い戻せます）");
         } else if (PDConfig.KEEP_INVENTORY.get()) {
             SAVED_INV.put(p.getUUID(), p.getInventory().save(new net.minecraft.nbt.ListTag()));
             SAVED_XP.put(p.getUUID(), new int[] {p.experienceLevel, p.totalExperience});

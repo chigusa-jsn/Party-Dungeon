@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "partydungeon:block/boss_door_closed"
+    },
+    "open=true": {
+      "model": "partydungeon:block/boss_door_open"
+    }
+  }
+}

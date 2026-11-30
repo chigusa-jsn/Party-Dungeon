@@ -89,6 +89,17 @@ public final class PDRegistry {
             () -> new Block(BlockBehaviour.Properties.of().strength(1.5f, 6f).sound(SoundType.AMETHYST).noLootTable()
                     .lightLevel(s -> 7)));
     public static final DeferredItem<BlockItem> FALL_RETURN_ITEM = ITEMS.registerSimpleBlockItem(FALL_RETURN);
+    // ---- 宝箱・ボス部屋の扉・買い戻しの祭壇
+    public static final DeferredBlock<com.chigusa.partydungeon.block.TreasureChestBlock> TREASURE_CHEST = BLOCKS.register("treasure_chest",
+            () -> new com.chigusa.partydungeon.block.TreasureChestBlock(BlockBehaviour.Properties.of().strength(2.5f, 6f).sound(SoundType.WOOD).noLootTable().noOcclusion()));
+    public static final DeferredItem<BlockItem> TREASURE_CHEST_ITEM = ITEMS.registerSimpleBlockItem(TREASURE_CHEST);
+    public static final DeferredBlock<com.chigusa.partydungeon.block.BossDoorBlock> BOSS_DOOR = BLOCKS.register("boss_door",
+            () -> new com.chigusa.partydungeon.block.BossDoorBlock(BlockBehaviour.Properties.of().strength(-1.0f, 3600000f).sound(SoundType.METAL).noLootTable().noOcclusion()));
+    public static final DeferredItem<BlockItem> BOSS_DOOR_ITEM = ITEMS.registerSimpleBlockItem(BOSS_DOOR);
+    public static final DeferredBlock<com.chigusa.partydungeon.block.BuybackAltarBlock> BUYBACK_ALTAR = BLOCKS.register("buyback_altar",
+            () -> new com.chigusa.partydungeon.block.BuybackAltarBlock(BlockBehaviour.Properties.of().strength(-1.0f, 3600000f).sound(SoundType.STONE).noLootTable().lightLevel(s -> 9)));
+    public static final DeferredItem<BlockItem> BUYBACK_ALTAR_ITEM = ITEMS.registerSimpleBlockItem(BUYBACK_ALTAR);
+
     public static final Map<FloorKind, DeferredBlock<EffectFloorBlock>> FLOORS = new EnumMap<>(FloorKind.class);
     public static final Map<FloorKind, DeferredItem<BlockItem>> FLOOR_ITEMS = new EnumMap<>(FloorKind.class);
 
@@ -129,6 +140,9 @@ public final class PDRegistry {
                         out.accept(ARROW_TRAP_ITEM.get());
                         out.accept(CRUMBLE_FLOOR_ITEM.get());
                         out.accept(FALL_RETURN_ITEM.get());
+                        out.accept(TREASURE_CHEST_ITEM.get());
+                        out.accept(BOSS_DOOR_ITEM.get());
+                        out.accept(BUYBACK_ALTAR_ITEM.get());
                         FLOOR_ITEMS.values().forEach(i -> out.accept(i.get()));
                     })
                     .build());

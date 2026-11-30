@@ -27,5 +27,8 @@
   "block.partydungeon.spike_floor": "Spike Floor",
   "block.partydungeon.crumble_floor": "Crumbling Floor",
   "block.partydungeon.fall_return": "Fall Return Block",
-  "block.partydungeon.plan_corridor": "Plan Block (Corridor)"
+  "block.partydungeon.plan_corridor": "Plan Block (Corridor)",
+  "block.partydungeon.treasure_chest": "Dungeon Treasure Chest",
+  "block.partydungeon.boss_door": "Boss Room Gate",
+  "block.partydungeon.buyback_altar": "Buyback Altar"
 }

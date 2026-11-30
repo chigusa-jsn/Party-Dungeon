@@ -27,5 +27,8 @@
   "block.partydungeon.spike_floor": "トゲの床",
   "block.partydungeon.crumble_floor": "崩れる床",
   "block.partydungeon.fall_return": "落下リターンブロック",
-  "block.partydungeon.plan_corridor": "間取りブロック（通路）"
+  "block.partydungeon.plan_corridor": "間取りブロック（通路）",
+  "block.partydungeon.treasure_chest": "ダンジョンの宝箱",
+  "block.partydungeon.boss_door": "ボス部屋の扉",
+  "block.partydungeon.buyback_altar": "買い戻しの祭壇"
 }
