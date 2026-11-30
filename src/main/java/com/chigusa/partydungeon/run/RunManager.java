@@ -545,6 +545,28 @@ public final class RunManager {
         if (!run.doorsClosed && !run.doors.isEmpty()) {
             for (SpawnState s : run.spawns) {
                 if (s.point.boss() && s.triggered && s.point.triggerRadius() > 0) {
+                    // ボスに近づいた人（いちばん近い人）のそばへ、外にいる仲間を引き寄せてから閉める
+                    BlockPos boss = run.world(s.point.rel());
+                    double r2 = (double) s.point.triggerRadius() * s.point.triggerRadius();
+                    ServerPlayer leader = null;
+                    double best = Double.MAX_VALUE;
+                    for (ServerPlayer p : online) {
+                        if (p.level() != arena) continue;
+                        double d = p.blockPosition().distSqr(boss);
+                        if (d < best) {
+                            best = d;
+                            leader = p;
+                        }
+                    }
+                    if (leader != null) {
+                        for (ServerPlayer p : online) {
+                            if (p == leader || p.isSpectator()) continue;
+                            if (p.level() == arena && p.blockPosition().distSqr(boss) <= r2) continue;
+                            p.teleportTo(arena, leader.getX(), leader.getY(), leader.getZ(), leader.getYRot(), leader.getXRot());
+                            p.fallDistance = 0;
+                            Msg.info(p, "ボス部屋へ引き寄せられた！");
+                        }
+                    }
                     setDoors(arena, run, false);
                     run.doorsClosed = true;
                     for (ServerPlayer p : online) {
