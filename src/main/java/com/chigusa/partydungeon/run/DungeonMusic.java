@@ -45,8 +45,15 @@ public final class DungeonMusic {
         if (t != null) call(p, t);
     }
 
-    public static void boss(MinecraftServer server, RunManager.Run run) {
-        String t = pick(run.def.bossMusic, DEFAULT_BOSS);
+    /**
+     * ボスが出たとき。ほかのMODのボス（自分のBGMを持っていることが多い）は、標準のままなら曲を止めて、そのBGMにかぶせない。
+     * /pd bossmusic で曲を決めてあれば、そちらを流す。
+     */
+    public static void boss(MinecraftServer server, RunManager.Run run, net.minecraft.resources.ResourceLocation bossType) {
+        String set = run.def.bossMusic;
+        String t;
+        if ((set == null || set.isEmpty()) && bossType != null && !bossType.getNamespace().equals("minecraft")) t = "jsn_music:none";
+        else t = pick(set, DEFAULT_BOSS);
         if (t == null) return;
         for (UUID id : run.members) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);

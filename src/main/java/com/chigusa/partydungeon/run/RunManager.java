@@ -685,7 +685,7 @@ public final class RunManager {
         s.triggered = true;
         if (s.point.boss() && !run.bossMusic) {
             run.bossMusic = true;
-            DungeonMusic.boss(arena.getServer(), run);
+            DungeonMusic.boss(arena.getServer(), run, s.point.entity());
         }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(s.point.entity()).orElse(null);
         if (type == null) {

@@ -382,7 +382,7 @@ public final class PDCommands {
         Msg.info(p, "/pd clear boss|all|goal ： クリア条件");
         Msg.info(p, "/pd npc [名前] ： 受付の村人を置く ／ /pd npc remove ： 近くの受付を消す");
         Msg.info(p, "/pd info ／ publish ／ unpublish ／ rename ／ list ／ goto <名前> ／ rooms");
-        Msg.info(p, "/pd music <曲> ／ bossmusic <曲>：道中・ボスの曲（default=標準、none=変えない。jsn-Music が必要）");
+        Msg.info(p, "/pd music <曲> ／ bossmusic <曲>：道中・ボスの曲（default=標準、none=変えない。ほかのMODのボスは標準だと無音にしてボスのBGMを流す。jsn-Music が必要）");
         Msg.info(p, "/pd export <名前> ／ import <ファイル> ／ ranking reset <名前>");
     }
 
