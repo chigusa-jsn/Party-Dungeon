@@ -7,6 +7,7 @@ import com.chigusa.partydungeon.data.SpawnPoint;
 import com.chigusa.partydungeon.menu.Menus;
 import com.chigusa.partydungeon.npc.NpcManager;
 import com.chigusa.partydungeon.party.PartyManager;
+import com.chigusa.partydungeon.run.DungeonMusic;
 import com.chigusa.partydungeon.run.RunManager;
 import com.chigusa.partydungeon.util.Msg;
 import com.chigusa.partydungeon.workshop.WorkshopManager;
@@ -176,6 +177,22 @@ public final class PDCommands {
                     d.published = false;
                     Msg.ok(p, "「" + d.name + "」を非公開にしました（作業場の建物と設定は残ります）。");
                 })));
+
+        for (String key : new String[]{"music", "bossmusic"}) {
+            boolean boss = key.equals("bossmusic");
+            root.then(Commands.literal(key).requires(src -> src.hasPermission(2))
+                    .then(Commands.argument("track", StringArgumentType.string())
+                            .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(new String[]{"default", "none", "dungeon", "boss"}, sb))
+                            .executes(ctx -> plot(ctx, (s, p, d, c) -> {
+                                String t = StringArgumentType.getString(c, "track");
+                                if (t.equals("default")) t = "";
+                                if (boss) d.bossMusic = t;
+                                else d.music = t;
+                                String what = boss ? "ボスの曲" : "道中の曲";
+                                Msg.ok(p, what + "を「" + (t.isEmpty() ? "標準（" + (boss ? DungeonMusic.DEFAULT_BOSS : DungeonMusic.DEFAULT_FIELD) + "）"
+                                        : t.equals("none") ? "変えない" : t) + "」にしました。（jsn-Music が入っているときに流れます）");
+                            }))));
+        }
 
         root.then(Commands.literal("rename").requires(src -> src.hasPermission(2))
                 .then(Commands.argument("name", StringArgumentType.string())
@@ -365,6 +382,7 @@ public final class PDCommands {
         Msg.info(p, "/pd clear boss|all|goal ： クリア条件");
         Msg.info(p, "/pd npc [名前] ： 受付の村人を置く ／ /pd npc remove ： 近くの受付を消す");
         Msg.info(p, "/pd info ／ publish ／ unpublish ／ rename ／ list ／ goto <名前> ／ rooms");
+        Msg.info(p, "/pd music <曲> ／ bossmusic <曲>：道中・ボスの曲（default=標準、none=変えない。jsn-Music が必要）");
         Msg.info(p, "/pd export <名前> ／ import <ファイル> ／ ranking reset <名前>");
     }
 

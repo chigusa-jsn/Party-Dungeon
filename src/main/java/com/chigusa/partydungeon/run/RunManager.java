@@ -109,6 +109,7 @@ public final class RunManager {
         /** ボス部屋の扉の場所（部屋の角からの位置） */
         final List<BlockPos> doors = new ArrayList<>();
         boolean doorsClosed;
+        boolean bossMusic;
         int lastCountdown = -1;
 
         Run(DungeonDef def, com.chigusa.partydungeon.data.Difficulty difficulty, DungeonTemplate tpl, Room room) {
@@ -415,6 +416,7 @@ public final class RunManager {
             p.teleportTo(arena, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, p.getYRot(), 0);
             p.setGameMode(GameType.ADVENTURE);
             Msg.ok(p, "「" + run.def.name + "」【" + run.difficulty.label + "】開始！ クリア条件: " + run.def.clear.label);
+            DungeonMusic.field(p, run.def);
         }
         data.setDirty();
         run.state = State.ACTIVE;
@@ -681,6 +683,10 @@ public final class RunManager {
 
     private static void spawn(ServerLevel arena, Run run, SpawnState s) {
         s.triggered = true;
+        if (s.point.boss() && !run.bossMusic) {
+            run.bossMusic = true;
+            DungeonMusic.boss(arena.getServer(), run);
+        }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(s.point.entity()).orElse(null);
         if (type == null) {
             PartyDungeon.LOGGER.warn("[Party Dungeon] モブが見つかりません（MODが外された？）: {}", s.point.entity());
@@ -799,6 +805,7 @@ public final class RunManager {
             BY_PLAYER.remove(id);
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p != null) {
+                DungeonMusic.clear(p);
                 ReturnInfo info = data.returns.remove(id);
                 if (info != null) {
                     info.restore(p);
@@ -846,6 +853,7 @@ public final class RunManager {
             return;
         }
         run.members.remove(p.getUUID());
+        DungeonMusic.clear(p);
         PDData data = PDData.get(server);
         ReturnInfo info = data.returns.remove(p.getUUID());
         data.setDirty();

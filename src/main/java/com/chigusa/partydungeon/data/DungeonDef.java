@@ -41,6 +41,8 @@ public final class DungeonDef {
     public boolean locked;
     /** 見た目のテーマ（Theme の id） */
     public String theme = "stone";
+    /** 曲（jsn-Music）。空=標準、none=変えない、それ以外は曲のID */
+    public String music = "", bossMusic = "";
     /** どのパソコン・サーバーでも同じダンジョンだと分かる印（まとめて書き出し用） */
     public String uid = "";
     /** 最後に書き出し／読み込みしたときの中身の指紋（変更があったか見分ける） */
@@ -138,6 +140,8 @@ public final class DungeonDef {
         t.putBoolean("published", published);
         t.putBoolean("locked", locked);
         t.putString("theme", theme);
+        t.putString("music", music);
+        t.putString("bossMusic", bossMusic);
         t.putInt("revision", revision);
         if (!uid.isEmpty()) {
             t.putString("uid", uid);
@@ -180,6 +184,8 @@ public final class DungeonDef {
         if (t.contains("theme")) {
             d.theme = t.getString("theme");
         }
+        d.music = t.getString("music");
+        d.bossMusic = t.getString("bossMusic");
         d.revision = t.getInt("revision");
         d.uid = t.getString("uid");
         d.syncHash = t.getString("sync");
