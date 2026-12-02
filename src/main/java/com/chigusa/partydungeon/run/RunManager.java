@@ -904,7 +904,8 @@ public final class RunManager {
         boolean lose = run.difficulty == com.chigusa.partydungeon.data.Difficulty.CHAOS
                 && PDConfig.CHAOS_LOSES_ITEMS.get();
         if (lose) {
-            // 全ロス：何も落とさず消える（買い戻しの祭壇で、お金を払えば取り戻せる）
+            // 全ロス：何も落とさず消える（買い戻しの祭壇で、お金を払えば取り戻せる）。追加の装備枠（Curios）も同じ
+            Buyback.storeExtra(p, CuriosKeep.takeAll(p).values());
             Buyback.store(p);
             p.getInventory().clearContent();
             p.experienceLevel = 0;
@@ -913,6 +914,8 @@ public final class RunManager {
             Msg.warn(p, "カオスで倒れたため、持ち物と経験値をすべて失いました…（持ち物は「買い戻しの祭壇」で買い戻せます）");
         } else if (PDConfig.KEEP_INVENTORY.get()) {
             SAVED_INV.put(p.getUUID(), p.getInventory().save(new net.minecraft.nbt.ListTag()));
+            Map<String, net.minecraft.world.item.ItemStack> curios = CuriosKeep.takeAll(p);   // 追加の装備枠も預かる
+            if (!curios.isEmpty()) SAVED_CURIOS.put(p.getUUID(), curios);
             SAVED_XP.put(p.getUUID(), new int[] {p.experienceLevel, p.totalExperience});
             SAVED_XP_PROGRESS.put(p.getUUID(), p.experienceProgress);
             p.getInventory().clearContent();
@@ -928,6 +931,15 @@ public final class RunManager {
             Msg.info(p, "全員が倒れたので、ダンジョンは終了です。");
             finish(server, run, false);
         }
+    }
+
+    /** 死んだときに預かった追加の装備枠（Curios）。復活したら返す */
+    private static final Map<UUID, Map<String, net.minecraft.world.item.ItemStack>> SAVED_CURIOS = new HashMap<>();
+
+    /** 復活したら、預かった追加の装備枠を返す（Curios 自身の引き継ぎが終わったあとに） */
+    public static void restoreCurios(ServerPlayer p) {
+        Map<String, net.minecraft.world.item.ItemStack> c = SAVED_CURIOS.remove(p.getUUID());
+        if (c != null) CuriosKeep.restore(p, c);
     }
 
     public static boolean keepsExperience(UUID id) {

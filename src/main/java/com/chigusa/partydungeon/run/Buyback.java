@@ -40,6 +40,16 @@ public final class Buyback {
         data.setDirty();
     }
 
+    /** ほかの場所（追加の装備枠など）の物も預ける */
+    public static void storeExtra(ServerPlayer p, java.util.Collection<ItemStack> items) {
+        if (items.isEmpty()) return;
+        PDData data = PDData.get(p.server);
+        List<ItemStack> list = data.lost.computeIfAbsent(p.getUUID(), k -> new ArrayList<>());
+        for (ItemStack st : items) if (!st.isEmpty()) list.add(st.copy());
+        while (list.size() > MAX_STACKS) list.remove(0);
+        data.setDirty();
+    }
+
     /** 値段（チップの枚数）：珍しさ・エンチャント・個数で決まる */
     public static long price(ItemStack st) {
         long base = switch (st.getRarity()) {

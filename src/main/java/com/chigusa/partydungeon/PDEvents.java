@@ -101,6 +101,7 @@ public final class PDEvents {
         });
         bus.addListener((PlayerEvent.PlayerRespawnEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) {
+                RunManager.restoreCurios(p);
                 RunManager.onRespawn(p.server, p);
             }
         });
