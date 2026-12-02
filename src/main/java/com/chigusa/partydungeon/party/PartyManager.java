@@ -183,6 +183,7 @@ public final class PartyManager {
         BY_PLAYER.put(player.getUUID(), p);
         broadcast(server, p, player.getName().getString() + " さんがパーティに参加しました。（"
                 + p.members.size() + "/" + PDConfig.MAX_PARTY_SIZE.get() + "）");
+        CraftParty.link(server.getPlayerList().getPlayer(leader), player);
         if (p.isFull()) {
             p.recruiting = false;
         }
@@ -202,6 +203,7 @@ public final class PartyManager {
         if (p == null) {
             return;
         }
+        if (p.members.size() > 1) CraftParty.unlink(server.getPlayerList().getPlayer(playerId));
         p.members.remove(playerId);
         if (p.members.isEmpty()) {
             return;
