@@ -78,6 +78,20 @@ public final class PDEvents {
             }
         });
 
+        // ---- ダンジョンの敵が壁に埋まって死なないように・外へワープしないように
+        bus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)
+                    && RunManager.blockTeleport(e.getEntity(), new net.minecraft.world.phys.Vec3(e.getTargetX(), e.getTargetY(), e.getTargetZ()))) {
+                e.setCanceled(true);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (RunManager.isDungeonMob(e.getEntity())
+                    && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || e.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD))) {
+                e.setCanceled(true);
+            }
+        });
+
         // ---- 死亡と復活
         bus.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
             if (e.isCanceled()) {

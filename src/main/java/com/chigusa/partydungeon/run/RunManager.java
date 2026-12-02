@@ -111,6 +111,8 @@ public final class RunManager {
         boolean doorsClosed;
         boolean bossMusic;
         int lastCountdown = -1;
+        /** 敵ごとの、最後にいた安全な場所（壁に埋まったり外に出たら戻す） */
+        final Map<UUID, net.minecraft.world.phys.Vec3> safePos = new HashMap<>();
 
         Run(DungeonDef def, com.chigusa.partydungeon.data.Difficulty difficulty, DungeonTemplate tpl, Room room) {
             this.def = def;
@@ -530,6 +532,7 @@ public final class RunManager {
             finish(server, run, false);
             return;
         }
+        if (now % 5 == 0) guardMobs(arena, run);
         // 近づいたら出る敵
         for (SpawnState s : run.spawns) {
             if (s.triggered) {
@@ -714,6 +717,50 @@ public final class RunManager {
             run.mobRefs.put(e.getUUID(), e);
             BY_MOB.put(e.getUUID(), run);
         }
+    }
+
+    // ------------------------------------------------------------------ 敵が壁に埋まる・外に出るのを防ぐ
+
+    /** 敵の体がブロックにめり込んでいるか（ワープするボスが壁の中に出たとき） */
+    private static boolean stuck(ServerLevel arena, Entity e, net.minecraft.world.phys.Vec3 at) {
+        AABB bb = e.getBoundingBox().move(at.subtract(e.position())).deflate(0.15);
+        return !arena.noCollision(e, bb);
+    }
+
+    /** ダンジョンの中（壁の内側）か */
+    private static boolean inside(Run run, net.minecraft.world.phys.Vec3 at) {
+        return run.box().deflate(0.5).contains(at);
+    }
+
+    /** 埋まった・外に出た敵を、最後にいた安全な場所（なければ出てきた場所）に戻す */
+    private static void guardMobs(ServerLevel arena, Run run) {
+        for (SpawnState s : run.spawns) {
+            for (UUID id : s.mobs) {
+                Entity e = run.mobRefs.get(id);
+                if (e == null || e.isRemoved() || e.level() != arena) continue;
+                net.minecraft.world.phys.Vec3 pos = e.position();
+                if (inside(run, pos) && !stuck(arena, e, pos)) {
+                    run.safePos.put(id, pos);
+                    continue;
+                }
+                net.minecraft.world.phys.Vec3 back = run.safePos.get(id);
+                if (back == null || stuck(arena, e, back)) back = net.minecraft.world.phys.Vec3.atBottomCenterOf(run.world(s.point.rel()));
+                e.teleportTo(back.x, back.y, back.z);
+                e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            }
+        }
+    }
+
+    /** ワープ（エンダーマンのような瞬間移動）の行き先が、壁の中やダンジョンの外ならやめさせる */
+    public static boolean blockTeleport(Entity e, net.minecraft.world.phys.Vec3 to) {
+        Run run = BY_MOB.get(e.getUUID());
+        if (run == null || !(e.level() instanceof ServerLevel arena)) return false;
+        return !inside(run, to) || stuck(arena, e, to);
+    }
+
+    /** ダンジョンの敵は、壁に埋まっても息苦しさのダメージを受けない（すぐ戻すので） */
+    public static boolean isDungeonMob(Entity e) {
+        return BY_MOB.containsKey(e.getUUID());
     }
 
     // ------------------------------------------------------------------ 難易度と報酬
