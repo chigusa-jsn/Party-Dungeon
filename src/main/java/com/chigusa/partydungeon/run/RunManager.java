@@ -758,6 +758,16 @@ public final class RunManager {
         return !inside(run, to) || stuck(arena, e, to);
     }
 
+    /**
+     * ダンジョンの敵（とその矢・魔法・爆発など）がプレイヤーに当てたダメージに、難易度の倍率をかける。
+     * 殴る攻撃だけでなく、どんな攻撃でも同じ強さになるように。
+     */
+    public static float scaleDamage(Entity attacker, float amount) {
+        if (attacker == null) return amount;
+        Run run = BY_MOB.get(attacker.getUUID());
+        return run == null ? amount : (float) (amount * run.difficulty.damage);
+    }
+
     /** ダンジョンの敵は、壁に埋まっても息苦しさのダメージを受けない（すぐ戻すので） */
     public static boolean isDungeonMob(Entity e) {
         return BY_MOB.containsKey(e.getUUID());
@@ -772,7 +782,9 @@ public final class RunManager {
     /** 難易度に合わせて、体力・攻撃力・速さを変える */
     static void applyDifficulty(Mob mob, com.chigusa.partydungeon.data.Difficulty d) {
         addMultiplier(mob, Attributes.MAX_HEALTH, MOD_HEALTH, d.health - 1.0);
-        addMultiplier(mob, Attributes.ATTACK_DAMAGE, MOD_DAMAGE, d.damage - 1.0);
+        // 攻撃力は「殴る」にしか効かないので使わない。かわりに当たったときに倍率をかける（矢・魔法・爆発もそろう）→ scaleDamage
+        AttributeInstance atk = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (atk != null) atk.removeModifier(MOD_DAMAGE);
         addMultiplier(mob, Attributes.MOVEMENT_SPEED, MOD_SPEED, d.speed);
         mob.setHealth(mob.getMaxHealth());
     }

@@ -85,6 +85,12 @@ public final class PDEvents {
                 e.setCanceled(true);
             }
         });
+        // 難易度の強さ：ダンジョンの敵がプレイヤーに与えるダメージ（矢・魔法・爆発もふくむ）に倍率
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getEntity() instanceof net.minecraft.world.entity.player.Player) {
+                e.setAmount(RunManager.scaleDamage(e.getSource().getEntity(), e.getAmount()));
+            }
+        });
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (RunManager.isDungeonMob(e.getEntity())
                     && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || e.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD))) {
