@@ -90,6 +90,13 @@ public final class PDEvents {
                 e.setCanceled(true);
             }
         });
+        // 難易度の固定ダメージ：守りに関係なく最後に足す（盾で防いだときは入らない）
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)) return;
+            float fixed = RunManager.fixedDamage(e.getSource().getEntity());
+            var c = e.getContainer();
+            if (fixed > 0 && c.getOriginalDamage() > 0 && c.getBlockedDamage() < c.getOriginalDamage()) e.setNewDamage(e.getNewDamage() + fixed);
+        });
         // 難易度の強さ：ダンジョンの敵がプレイヤーに与えるダメージ（矢・魔法・爆発もふくむ）に倍率
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof net.minecraft.world.entity.player.Player) {

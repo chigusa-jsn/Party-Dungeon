@@ -768,6 +768,23 @@ public final class RunManager {
         return run == null ? amount : (float) (amount * run.difficulty.damage);
     }
 
+    /**
+     * 難易度の固定ダメージ：守り（防具・軽減・吸収ハート）に関係なく、ダンジョンの敵の攻撃に最後に足す。
+     * イージー 0 / ノーマル 1 / ハード 2 / ベリーハード 3 / カオス 4（1 = ハート半分）
+     */
+    public static float fixedDamage(Entity attacker) {
+        if (attacker == null) return 0;
+        Run run = BY_MOB.get(attacker.getUUID());
+        if (run == null) return 0;
+        return switch (run.difficulty) {
+            case EASY -> 0;
+            case NORMAL -> 1;
+            case HARD -> 2;
+            case VERY_HARD -> 3;
+            case CHAOS -> 4;
+        };
+    }
+
     /** ダンジョンの敵は、壁に埋まっても息苦しさのダメージを受けない（すぐ戻すので） */
     public static boolean isDungeonMob(Entity e) {
         return BY_MOB.containsKey(e.getUUID());
