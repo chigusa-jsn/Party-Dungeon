@@ -110,7 +110,7 @@ public final class PDGameTests {
                     List<net.minecraft.world.entity.Entity> zs = RunManager.aliveMobs(run);
                     for (net.minecraft.world.entity.Entity z : zs) {
                         float max = ((net.minecraft.world.entity.LivingEntity) z).getMaxHealth();
-                        helper.assertTrue(Math.abs(max - 32f) < 0.01f, "ハードの体力が32（20×1.6）になっていない: " + max);
+                        helper.assertTrue(Math.abs(max - 40f) < 0.01f, "ハードの体力が40（20×2.0）になっていない: " + max);
                     }
                     // 爆発してもブロックが壊れないこと
                     arena.explode(null, o.getX() + 8, o.getY() + 1, o.getZ() + 1, 4f, Level.ExplosionInteraction.TNT);
