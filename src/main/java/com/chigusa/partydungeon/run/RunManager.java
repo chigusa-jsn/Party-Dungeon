@@ -770,7 +770,7 @@ public final class RunManager {
 
     /**
      * 難易度の固定ダメージ：守り（防具・軽減・吸収ハート）に関係なく、ダンジョンの敵の攻撃に最後に足す。
-     * イージー 0 / ノーマル 1 / ハード 2 / ベリーハード 3 / カオス 4（1 = ハート半分）
+     * イージー 0 / ノーマル 1 / ハード 3 / ベリーハード 5 / カオス 10（1 = ハート半分）
      */
     public static float fixedDamage(Entity attacker) {
         if (attacker == null) return 0;
@@ -779,9 +779,9 @@ public final class RunManager {
         return switch (run.difficulty) {
             case EASY -> 0;
             case NORMAL -> 1;
-            case HARD -> 2;
-            case VERY_HARD -> 3;
-            case CHAOS -> 4;
+            case HARD -> 3;
+            case VERY_HARD -> 5;
+            case CHAOS -> 10;
         };
     }
 

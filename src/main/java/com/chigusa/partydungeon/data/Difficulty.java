@@ -8,9 +8,9 @@ import net.minecraft.world.item.Items;
 public enum Difficulty {
     EASY("easy", "イージー", ChatFormatting.GREEN, Items.LIME_WOOL, 0.6, 0.6, 0.75, 0.0),
     NORMAL("normal", "ノーマル", ChatFormatting.AQUA, Items.LIGHT_BLUE_WOOL, 1.0, 1.0, 1.0, 0.0),
-    HARD("hard", "ハード", ChatFormatting.YELLOW, Items.YELLOW_WOOL, 1.6, 1.3, 1.25, 0.0),
-    VERY_HARD("very_hard", "ベリーハード", ChatFormatting.RED, Items.RED_WOOL, 2.5, 1.7, 1.5, 0.1),
-    CHAOS("chaos", "カオス", ChatFormatting.DARK_PURPLE, Items.PURPLE_WOOL, 4.0, 2.2, 2.0, 0.3);
+    HARD("hard", "ハード", ChatFormatting.YELLOW, Items.YELLOW_WOOL, 2.0, 1.7, 1.25, 0.1),
+    VERY_HARD("very_hard", "ベリーハード", ChatFormatting.RED, Items.RED_WOOL, 3.0, 2.2, 1.5, 0.2),
+    CHAOS("chaos", "カオス", ChatFormatting.DARK_PURPLE, Items.PURPLE_WOOL, 5.0, 3.0, 2.0, 0.35);
 
     public final String id;
     public final String label;
