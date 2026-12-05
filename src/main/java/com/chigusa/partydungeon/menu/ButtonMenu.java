@@ -74,6 +74,17 @@ public final class ButtonMenu extends ChestMenu {
         return ItemStack.EMPTY;
     }
 
+    /**
+     * ほかの mod（財布のクイック収納など）が「チェストの中身」としてボタンのアイテムを持っていかないように、
+     * 外には空っぽの入れ物を見せる。ボタンの絵は画面のマスから送られるので、表示はそのまま
+     */
+    private final SimpleContainer outside = new SimpleContainer(1);
+
+    @Override
+    public net.minecraft.world.Container getContainer() {
+        return outside;
+    }
+
     /** 画面を組み立てるための部品 */
     public static final class Builder {
         private final Component title;

@@ -80,6 +80,11 @@ public final class PDEvents {
 
         // ---- ダンジョンの敵が壁に埋まって死なないように・外へワープしないように
         bus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent e) -> {
+            // ダンジョンのエンダーマン（やシュルカー）は、自分ではワープしない（天井裏や壁の向こうに逃げて倒せなくなるため）
+            if (e instanceof net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity && RunManager.isDungeonMob(e.getEntity())) {
+                e.setCanceled(true);
+                return;
+            }
             if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)
                     && RunManager.blockTeleport(e.getEntity(), new net.minecraft.world.phys.Vec3(e.getTargetX(), e.getTargetY(), e.getTargetZ()))) {
                 e.setCanceled(true);
