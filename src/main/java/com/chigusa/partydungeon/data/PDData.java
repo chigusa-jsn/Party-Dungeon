@@ -174,7 +174,20 @@ public final class PDData extends SavedData {
         CompoundTag lt = new CompoundTag();
         lost.forEach((pid, items) -> {
             ListTag l = new ListTag();
-            for (net.minecraft.world.item.ItemStack st : items) if (!st.isEmpty()) l.add(st.save(registries));
+            for (net.minecraft.world.item.ItemStack st : items) {
+                if (st.isEmpty()) continue;
+                try {
+                    l.add(st.save(registries));
+                } catch (Exception ex) {   // 1つ保存できなくても、ほかのデータが消えないように
+                    try {
+                        CompoundTag one = (CompoundTag) st.copyWithCount(1).save(registries);
+                        one.putInt("count", st.getCount());
+                        l.add(one);
+                    } catch (Exception ex2) {
+                        com.mojang.logging.LogUtils.getLogger().error("アイテムを保存できませんでした: {}", st, ex2);
+                    }
+                }
+            }
             if (!l.isEmpty()) lt.put(pid.toString(), l);
         });
         tag.put("lost", lt);
@@ -255,6 +268,7 @@ public final class PDData extends SavedData {
                 ListTag l = lt.getList(key, Tag.TAG_COMPOUND);
                 for (int i = 0; i < l.size(); i++) {
                     net.minecraft.world.item.ItemStack st = net.minecraft.world.item.ItemStack.parseOptional(registries, l.getCompound(i));
+                    if (!st.isEmpty() && l.getCompound(i).contains("count")) st.setCount(Math.max(1, l.getCompound(i).getInt("count")));
                     if (!st.isEmpty()) items.add(st);
                 }
                 if (!items.isEmpty()) data.lost.put(UUID.fromString(key), items);
